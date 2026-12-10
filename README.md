@@ -13,6 +13,7 @@ Planning and calibration are done (2026-10-29). Step 0 (setup) is in place: data
 | Path | What it is |
 | --- | --- |
 | `CLAUDE.md` | Project instructions for Claude Code: stack, rules, data, MLS and legal limits |
+| `HANDOFF.md` | Full handoff: state, how to run it, data, math, open PRs, open items, gotchas (2026-12-10) |
 | `KICKOFF.md` | First prompt to paste into Claude Code |
 | `TASKS.md` | Steps 0-8 to V1, then V1.1, as checklists |
 | `docs/calibration-2026-10-29.md` | Cost and comp calibration against the test set |
