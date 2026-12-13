@@ -47,13 +47,13 @@ On the first start the program creates its database and starts copying the publi
 The program can share itself at a fixed web address, such as `https://your-pc.tail1234.ts.net`, so you can open 25x125 from a phone or another computer. It is free and uses [Tailscale Funnel](https://tailscale.com/kb/1223/funnel). The link works while this computer is on and 25x125 is open.
 
 1. Install Tailscale from https://tailscale.com/download/windows and sign in (a free personal account; you can sign in with GitHub).
-2. Set a site password: open `%APPDATA%\25x125\config.json` and add `"sitePassword": "<your password>"`. Without a password the program never shares itself.
+2. Set a site password: open `%APPDATA%\25x125\config.json` and add `"sitePassword": "<your password>"`. Use 16 or more random characters with at least 8 different ones, for example from a password manager's generator. Without a password, or with a shorter or weaker one, the program doesn't share itself; the status window says why.
 3. Restart 25x125. On the first share Tailscale may ask you to turn on Funnel for this computer; the status window shows that link. Open it, click to allow, and restart 25x125 once more.
 4. The status window shows the internet link, and **File > Copy the internet link** copies it.
 
 While it is shared, 25x125 keeps the computer from going to sleep and starts by itself when you sign in to Windows, so the link stays up. Set `"keepAwake": false` or `"startWithWindows": false` in config.json to turn either off.
 
-Every browser that opens the link asks for the password once and remembers it for 90 days. The program's own window doesn't ask. To stop sharing, remove `sitePassword` and run `tailscale funnel reset` in a terminal.
+Every browser that opens the link asks for the password once and remembers it for 90 days. The program's own window doesn't ask. After 5 wrong passwords from one address, or 50 from all addresses together, the password page refuses every try for 15 minutes. The page only answers to `localhost`, `127.0.0.1` and this computer's Tailscale name. To stop sharing, remove `sitePassword` and run `tailscale funnel reset` in a terminal.
 
 ## Keeping the data fresh
 
