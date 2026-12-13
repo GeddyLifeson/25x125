@@ -6,6 +6,7 @@ import { SaveSearch } from "../../components/SaveSearch";
 import { LotPanel } from "../../components/LotPanel";
 import { Source } from "../../components/Source";
 import { num, pct, titleCase, usd, usdK } from "../../lib/format";
+import { webUrl } from "../../lib/safe-url";
 import { PENALTY_LABELS, SCORE_LABEL, SIGNAL_LABELS } from "../../lib/labels";
 import { TILE_SCHEME, loadTile, tileRequest } from "../../lib/tiles";
 import type { AreaSnapshot, CommunityArea, Lot } from "../../lib/types";
@@ -139,6 +140,7 @@ const esc = (s: unknown) =>
 function salePopup(p: Record<string, unknown>): string {
   const src = p.src === "land_bank" ? "Cook County Land Bank" : "City of Chicago (ChiBlockBuilder and city land inventory)";
   const money = (v: unknown) => (typeof v === "number" ? usd(v) : null);
+  const applyUrl = webUrl(p.apply_url);
   const rows: [string, string | null][] = [
     ["Status", (p.status as string) ?? null],
     ["Asking price", money(p.ask)],
@@ -156,7 +158,7 @@ function salePopup(p: Record<string, unknown>): string {
       .filter(([, v]) => v)
       .map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`)
       .join("")}</table>
-    ${p.apply_url ? `<a href="${esc(p.apply_url)}" target="_blank" rel="noreferrer">Apply or see the listing</a><br>` : ""}
+    ${applyUrl ? `<a href="${esc(applyUrl)}" target="_blank" rel="noreferrer">Apply or see the listing</a><br>` : ""}
     ${p.pin10 ? `<a href="/parcels/${esc(p.pin10)}">Parcel page</a> · ` : ""}<span class="small muted">Source: ${esc(src)} listing, copied ${esc(p.pulled_on)}</span></div>`;
 }
 

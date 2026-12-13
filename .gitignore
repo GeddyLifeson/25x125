@@ -17,6 +17,8 @@ web/screenshots/
 .dev-mail/
 .env.production
 .env.*.local
+.env*.local
+.env.development
 desktop/build/
 desktop/dist/
 .codespace/

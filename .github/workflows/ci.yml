@@ -43,6 +43,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
 
   # Dependency scanning: Python packages from pyproject.toml (pip-audit) and the web app's npm packages.

@@ -43,9 +43,12 @@ export function splitCsvLine(line: string): string[] {
   return out.map((s) => s.trim());
 }
 
+/** One CSV cell. Text starting with = + - @ tab or CR gets a leading ' so a spreadsheet won't run it as a formula;
+ * numbers are left alone, so negative amounts stay numbers. */
 export function csvCell(v: unknown): string {
-  const s = v === null || v === undefined ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  const raw = v === null || v === undefined ? "" : String(v);
+  const s = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${raw}` : raw;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 function parseBool(v: string): boolean | null {

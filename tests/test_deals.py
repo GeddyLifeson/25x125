@@ -169,6 +169,23 @@ def test_outreach_log(client):
     assert len(client.get(f"/deals/{d['id']}/events").json()) == 1
 
 
+def test_csv_exports_cannot_run_formulas_and_read_back(client):
+    evil = '=HYPERLINK("http://evil.example","open")'
+    d = client.post("/deals", json={"pin": PIN, "notes": evil}).json()
+    client.post(f"/deals/{d['id']}/events", json={"kind": "call", "note": "-1+1"})
+    rows = list(csv.DictReader(io.StringIO(client.get("/deals?format=csv").text)))
+    assert rows[0]["notes"] == "'" + evil
+    events = list(csv.DictReader(io.StringIO(client.get(f"/deals/{d['id']}/events?format=csv").text)))
+    assert events[0]["note"] == "'-1+1"
+    # Importing the export leaves the notes as they were.
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
+    w.writeheader()
+    w.writerow({**rows[0], "stage": "Contacted"})
+    r = client.post("/deals/import", content=buf.getvalue(), headers={"content-type": "text/csv"}).json()
+    assert r["updated"] == 1 and client.get(f"/deals/{d['id']}").json()["notes"] == evil
+
+
 def test_csv_export_and_import_round_trip(client, monkeypatch):
     monkeypatch.setattr(deals_module, "feasibility", fake_feasibility)
     d = client.post("/deals", json={"pin": PIN, "exit": "sell", "overrides": {"all": {"land": 60000}}}).json()

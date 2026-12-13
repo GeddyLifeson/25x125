@@ -320,10 +320,21 @@ function tailscaleExe() {
   return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() : null;
 }
 
+/** Long enough to survive guessing over the internet: 16 or more characters, at least 8 of them different. */
+function strongSitePassword(pw) {
+  return typeof pw === "string" && pw.length >= 16 && new Set(pw).size >= 8;
+}
+
 /** Before the web app starts: this computer's Tailscale name, so the app accepts requests sent to it. */
 function findShareHost() {
   if (!config.sitePassword) {
     share.note = "Not shared over the internet (no site password set).";
+    return;
+  }
+  if (!strongSitePassword(config.sitePassword)) {
+    share.note =
+      `Not shared over the internet: the site password is too weak. Set "sitePassword" in ${configFile} to 16 or ` +
+      "more random characters (a password manager can make one), then restart 25x125.";
     return;
   }
   const exe = tailscaleExe();
@@ -375,7 +386,8 @@ function startFunnel() {
 /** The program's own window skips the password page: it gets the same cookie the page would set. */
 async function unlockOwnWindow() {
   if (!config.sitePassword) return;
-  const value = crypto.createHash("sha256").update(`x25-gate:${config.sitePassword}`).digest("hex");
+  // Same value as web/proxy.ts gateToken: the password hashed with the shared secret the web app gets.
+  const value = crypto.createHash("sha256").update(`x25-gate:${config.secret}:${config.sitePassword}`).digest("hex");
   await session.defaultSession.cookies.set({
     url: appUrl(), name: "x25_gate", value, httpOnly: true, sameSite: "lax",
     expirationDate: Math.floor(Date.now() / 1000) + 365 * 86400,

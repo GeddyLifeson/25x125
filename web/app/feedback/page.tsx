@@ -1,6 +1,7 @@
 import { getParcel, settle } from "../../lib/engine";
 import { snapshotFromParams } from "../../lib/feedback";
 import { formatPin, titleCase } from "../../lib/format";
+import { localPath } from "../../lib/safe-url";
 import { getSession } from "../../lib/session";
 import { FeedbackForm } from "./FeedbackForm";
 
@@ -18,7 +19,7 @@ export default async function FeedbackPage({ searchParams }: Props) {
   const sc = one(sp.scenario)?.toUpperCase();
   const scenario = sc === "A" || sc === "B" || sc === "C" ? sc : null;
   const from = one(sp.from);
-  const pagePath = from && from.startsWith("/") && !from.startsWith("//") ? from.slice(0, 300) : null;
+  const pagePath = localPath(from)?.slice(0, 300) ?? null;
   const snapshot = snapshotFromParams(sp);
   const session = await getSession();
   let address = snapshot.address ?? null;

@@ -4,11 +4,12 @@ import json
 import threading
 from contextlib import asynccontextmanager
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 import psycopg
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
 
 from core import errors, region
 from core.db import connect
@@ -16,6 +17,7 @@ from engine import accounts, areas, basemap, billing, deals, feedback, sources
 from engine.accounts import export_gate
 from engine.auth import Caller, caller, check_rate
 from engine.comps import Target, estimate, miles, params_from_files
+from engine.csv_cells import safe_cell
 from engine.parcel_feasibility import comp_tables, feasibility
 from engine.parcels import LOT_COLUMNS, lots, parcel, search
 from engine.rents import rent
@@ -217,9 +219,33 @@ def parcel_rent(pin: str, bedrooms: int = 2) -> dict:
     }
 
 
+class ScenarioOverrides(BaseModel):
+    """What a user may change on the feasibility screen (web/lib/overrides.ts). Bounded, so a bad number gets a
+    422 instead of an engine error."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    units: int | None = Field(None, ge=1, le=500)
+    unit_sqft: float | None = Field(None, gt=0, le=20_000)
+    gross_sqft: float | None = Field(None, gt=0, le=2_000_000)
+    land: float | None = Field(None, ge=0, le=1_000_000_000)
+    sale_per_unit: float | None = Field(None, ge=0, le=100_000_000)
+    rent_per_unit: float | None = Field(None, ge=0, le=1_000_000)
+    existing_use_value: float | None = Field(None, ge=0, le=1_000_000_000)
+    cost_index: float | None = Field(None, ge=0.1, le=5)
+    escalation: float | None = Field(None, ge=0.5, le=2)
+    preset: Literal["production", "standard", "high"] | None = None
+    stage: Literal["feasibility", "layout", "drawings", "bids"] | None = None
+    sell_as: Literal["building", "condo"] | None = None
+    toggles: dict[str, bool] | None = None
+    answers: dict[str, bool | int | float] | None = None
+
+
 @app.post("/parcels/{pin}/feasibility")
 def parcel_feasibility(
-    pin: str, exit: str = "sell", target: str | None = None, overrides: Annotated[dict | None, Body()] = None
+    pin: str,
+    exit: str = "sell",
+    target: str | None = None,
+    overrides: Annotated[dict[Literal["all", "0", "1", "2"], ScenarioOverrides] | None, Body()] = None,
 ) -> dict:
     """Scenarios A/B/C (build and sell, or build and hold) with every line, range, incentive and source.
 
@@ -230,14 +256,17 @@ def parcel_feasibility(
     if exit not in ("sell", "hold"):
         raise HTTPException(400, "exit must be sell or hold")
     with connect() as conn:
-        out = feasibility(conn, pin, exit, overrides or {}, target)
+        o = {k: v.model_dump(exclude_none=True) for k, v in (overrides or {}).items()}
+        out = feasibility(conn, pin, exit, o, target)
     if out is None:
         raise HTTPException(404, f"PIN {pin} is not in the parcel table")
     return out
 
 
 @app.get("/search")
-def search_parcels(c: Annotated[Caller, Depends(caller)], q: str, limit: int = 10) -> list[dict]:
+def search_parcels(
+    c: Annotated[Caller, Depends(caller)], q: str, limit: Annotated[int, Query(ge=1, le=25)] = 10
+) -> list[dict]:
     """Find parcels by street address (prefix, then similarity) or by 10- or 14-digit PIN. Rate limited."""
     check_rate("search", c.key)
     if len(q.strip()) < 3:
@@ -259,8 +288,8 @@ def list_lots(
     fast_path: bool = False,
     tax_sale: bool = False,
     sort: Annotated[str, Query(pattern="^(score|return|upside|lot)$")] = "score",
-    limit: int = 100,
-    offset: int = 0,
+    limit: Annotated[int, Query(ge=1, le=5000)] = 100,
+    offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
     format: Annotated[str, Query(pattern="^(json|csv)$")] = "json",
 ):
     """Scored lots for the list and map, with filters. format=csv returns the same rows as a CSV file
@@ -279,7 +308,7 @@ def list_lots(
     w = csv.writer(buf)
     w.writerow([*LOT_COLUMNS, "source"])
     for r in rows:
-        w.writerow([json.dumps(r[c]) if c == "details" else r[c] for c in LOT_COLUMNS]
+        w.writerow([safe_cell(json.dumps(r[c]) if c == "details" else r[c]) for c in LOT_COLUMNS]
                    + ["25x125 nightly score; estimates, not tax, legal, zoning or appraisal advice"])  # fmt: skip
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=25x125-lots.csv"})  # fmt: skip

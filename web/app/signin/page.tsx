@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ENGINE_URL } from "../../lib/claim";
+import { localPath } from "../../lib/safe-url";
 import { getSession } from "../../lib/session";
 import { SignInForm } from "./SignInForm";
 
@@ -19,7 +20,7 @@ async function devMode(): Promise<boolean> {
 
 export default async function SignInPage({ searchParams }: Props) {
   const sp = await searchParams;
-  const next = sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/";
+  const next = localPath(sp.next) ?? "/";
   const [session, dev] = await Promise.all([getSession(), devMode()]);
   return (
     <main className="wrap" style={{ maxWidth: 560 }}>

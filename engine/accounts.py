@@ -10,7 +10,7 @@ import re
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import psycopg
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
@@ -56,7 +56,17 @@ def clean_email(email: str) -> str:
 
 
 def _safe_next(path: str | None) -> str:
-    return path if path and path.startswith("/") and not path.startswith("//") else "/"
+    """A path on this site to open after sign-in, else "/". Browsers read "/\\evil.example" and "/<tab>/evil.example"
+    as another site, so backslashes and control characters are refused, not just a leading "//"."""
+    if (
+        not path
+        or not path.startswith("/")
+        or "\\" in path
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in path)
+    ):
+        return "/"
+    parts = urlsplit(path)
+    return "/" if parts.scheme or parts.netloc else path
 
 
 class LinkIn(BaseModel):
