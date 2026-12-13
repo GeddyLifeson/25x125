@@ -114,6 +114,15 @@ def test_admin_only_reads(db, make_member):
     assert client({CLAIM_HEADER: uid + ".bad"}).get("/feedback").status_code == 401
 
 
+def test_csv_cells_cannot_run_formulas(db, make_member):
+    evil = '=HYPERLINK("http://evil.example","open")'
+    a = client(make_member("builder@test.example", "test-fb"))
+    assert a.post("/feedback", json={"rating": 2, "notes": evil, "missing": "@SUM(1)"}).status_code == 201
+    boss = client(make_member("boss@test.example", "test-boss"))
+    row = next(csv.DictReader(io.StringIO(boss.get("/feedback.csv").text)))
+    assert row["notes"] == "'" + evil and row["missing"] == "'@SUM(1)" and row["rating"] == "2"
+
+
 def test_session_says_admin(db, make_member):
     make_member("boss@test.example", "test-boss")
     make_member("builder@test.example", "test-fb")

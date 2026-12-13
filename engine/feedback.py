@@ -20,6 +20,7 @@ from core import region
 from core.db import connect
 from engine.accounts import clean_email
 from engine.auth import Caller, admin, audit, check_rate, signed, user_email
+from engine.csv_cells import safe_cell
 
 router = APIRouter()
 
@@ -256,7 +257,7 @@ def feedback_csv(c: Annotated[Caller, Depends(admin)]) -> Response:
             + [snap.get(k) for k in snap_cols]
             + [r["comparisons"].get(k, {}).get(m) for k, *_ in COMPARISONS for m in ("difference", "ratio")]
         )
-        w.writerow([_cell(v) for v in cells])
+        w.writerow([safe_cell(_cell(v)) for v in cells])
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=25x125-feedback.csv"})  # fmt: skip
 

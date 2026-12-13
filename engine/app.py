@@ -16,6 +16,7 @@ from engine import accounts, areas, basemap, billing, deals, feedback, sources
 from engine.accounts import export_gate
 from engine.auth import Caller, caller, check_rate
 from engine.comps import Target, estimate, miles, params_from_files
+from engine.csv_cells import safe_cell
 from engine.parcel_feasibility import comp_tables, feasibility
 from engine.parcels import LOT_COLUMNS, lots, parcel, search
 from engine.rents import rent
@@ -279,7 +280,7 @@ def list_lots(
     w = csv.writer(buf)
     w.writerow([*LOT_COLUMNS, "source"])
     for r in rows:
-        w.writerow([json.dumps(r[c]) if c == "details" else r[c] for c in LOT_COLUMNS]
+        w.writerow([safe_cell(json.dumps(r[c]) if c == "details" else r[c]) for c in LOT_COLUMNS]
                    + ["25x125 nightly score; estimates, not tax, legal, zoning or appraisal advice"])  # fmt: skip
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=25x125-lots.csv"})  # fmt: skip

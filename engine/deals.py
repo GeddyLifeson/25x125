@@ -20,6 +20,7 @@ from core import region
 from core.db import connect
 from engine.accounts import export_gate
 from engine.auth import Caller, audit, needs, scoped
+from engine.csv_cells import read_cell, safe_cell
 from engine.parcel_feasibility import feasibility
 
 router = APIRouter()
@@ -180,7 +181,7 @@ def _csv_response(rows: list[list], header: list[str], name: str) -> Response:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(header)
-    w.writerows(rows)
+    w.writerows([[safe_cell(v) for v in r] for r in rows])
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f"attachment; filename={name}"})  # fmt: skip
 
@@ -251,7 +252,7 @@ def import_deals(c: DealsCaller, text: Annotated[str, Body(media_type="text/csv"
     created, updated, errors = 0, 0, []
     with scoped(connect(), c) as conn:
         for n, raw in enumerate(reader, start=2):
-            row = {(k or "").strip().lower(): (v or "").strip() for k, v in raw.items()}
+            row = {(k or "").strip().lower(): read_cell((v or "").strip()) for k, v in raw.items()}
             try:
                 stage = _stage(row["stage"]) if row.get("stage") else None
                 on = date.fromisoformat(row["next_step_on"]) if row.get("next_step_on") else None
