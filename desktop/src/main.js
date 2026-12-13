@@ -375,7 +375,8 @@ function startFunnel() {
 /** The program's own window skips the password page: it gets the same cookie the page would set. */
 async function unlockOwnWindow() {
   if (!config.sitePassword) return;
-  const value = crypto.createHash("sha256").update(`x25-gate:${config.sitePassword}`).digest("hex");
+  // Same value as web/proxy.ts gateToken: the password hashed with the shared secret the web app gets.
+  const value = crypto.createHash("sha256").update(`x25-gate:${config.secret}:${config.sitePassword}`).digest("hex");
   await session.defaultSession.cookies.set({
     url: appUrl(), name: "x25_gate", value, httpOnly: true, sameSite: "lax",
     expirationDate: Math.floor(Date.now() / 1000) + 365 * 86400,
