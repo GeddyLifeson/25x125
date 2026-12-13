@@ -1,6 +1,7 @@
 // The link in the sign-in email lands here: trade the one-use token for a session cookie.
 import { NextResponse } from "next/server";
 import { ENGINE_URL } from "../../../../lib/claim";
+import { localPath } from "../../../../lib/safe-url";
 import { serviceHeaders, sessionCookie } from "../../../../lib/session";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
   }
   const body = (await res.json()) as { session_token?: string; next?: string; detail?: string };
   if (!res.ok || !body.session_token) return fail(body.detail ?? "That sign-in link did not work.");
-  const next = body.next && body.next.startsWith("/") && !body.next.startsWith("//") ? body.next : "/";
+  const next = localPath(body.next) ?? "/";
   const out = NextResponse.redirect(new URL(next, url), 303);
   out.cookies.set(sessionCookie(body.session_token));
   return out;

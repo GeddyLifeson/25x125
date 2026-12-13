@@ -5,6 +5,7 @@ import { Source } from "../../../components/Source";
 import { getRegion, showParcelId } from "../../../lib/region";
 import { getParcel, getSaleValue, getZoning, postFeasibility, settle } from "../../../lib/engine";
 import { day, feet, num, pct, sqft, titleCase, usd } from "../../../lib/format";
+import { webUrl } from "../../../lib/safe-url";
 import type { Feasibility, Incentive, Parcel } from "../../../lib/types";
 
 export const dynamic = "force-dynamic";
@@ -104,6 +105,7 @@ export default async function ParcelPage({ params, searchParams }: Props) {
   const lastSale = p.recent_sales[0];
   const ts = p.tax_sale;
   const listing = p.city_listing;
+  const listingUrl = webUrl(listing?.apply_url);
   const av = p.assessor_value;
   const rz = p.rezonings_nearby;
 
@@ -321,8 +323,8 @@ export default async function ParcelPage({ params, searchParams }: Props) {
                 ]
                   .filter(Boolean)
                   .join(" · ") || "No price or status on file."}{" "}
-                {listing.apply_url && (
-                  <a href={listing.apply_url} target="_blank" rel="noreferrer">
+                {listingUrl && (
+                  <a href={listingUrl} target="_blank" rel="noreferrer">
                     Listing
                   </a>
                 )}{" "}
